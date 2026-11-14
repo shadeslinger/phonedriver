@@ -4,6 +4,7 @@ import android.hardware.display.VirtualDisplay;
 import android.media.MediaCodec;
 import android.media.MediaCodecInfo;
 import android.os.Build;
+import android.view.Display;
 import android.view.Surface;
 import com.genymobile.scrcpy.display.DisplayInfo;
 import com.genymobile.scrcpy.wrappers.ServiceManager;
@@ -39,6 +40,16 @@ final class Hidden {
 
     static int displayId() {
         return display == null ? 0 : id;
+    }
+
+    // On a Galaxy S26 Ultra (One UI, API 37) the display joins the phone's own display group despite
+    // OWN_DISPLAY_GROUP, so it turns off while the phone is locked, and its windows then answer reads hollow.
+    static boolean awake() {
+        if (display == null) {
+            return true;
+        }
+        int state = display.getDisplay().getState();
+        return state != Display.STATE_OFF && state != Display.STATE_DOZE && state != Display.STATE_DOZE_SUSPEND;
     }
 
     static MediaCodec codec() {

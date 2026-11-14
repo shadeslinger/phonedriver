@@ -47,7 +47,7 @@ final class Monitor {
                 screenOn = on;
                 if (changed || SystemClock.uptimeMillis() - keyguardAt >= KEYGUARD_POLL_MS) {
                     keyguardAt = SystemClock.uptimeMillis();
-                    boolean l = Keyguard.locked();
+                    boolean l = DeviceState.locked();
                     if (changed || (locked != null && l != locked)) {
                         JSONObject e = Json.put(new JSONObject(), "ev", "state");
                         emit(Json.put(Json.put(e, "locked", l), "screen_on", on));

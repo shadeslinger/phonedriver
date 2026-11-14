@@ -108,6 +108,11 @@ final class Accessibility {
         if (!Hidden.active()) {
             return automation.getWindows();
         }
+        // A display that was off from its creation took 57 s for one read on a Galaxy S26 Ultra, so an off hidden
+        // display lists no windows.
+        if (!Hidden.awake()) {
+            return java.util.Collections.emptyList();
+        }
         List<AccessibilityWindowInfo> windows = automation.getWindowsOnAllDisplays().get(Hidden.displayId());
         return windows == null ? java.util.Collections.emptyList() : windows;
     }
@@ -150,16 +155,20 @@ final class Accessibility {
     // all until the first window change, and neither waiting nor setServiceInfo again nor a tap or key changes
     // that. Opening and closing the notification shade is a window change, and it repairs the connection. It is
     // tried once per connection, because a hollow tree is also what a dark screen looks like.
+    //
+    // A hidden display that is off reads hollow on every try: on a locked Galaxy S26 Ultra (API 37) the 40 tries
+    // took 20 s and found nothing, so it is not retried. Nor is the kick sent in hidden mode: the shade belongs to
+    // the phone's own screen, so opening it is not a window change on the hidden display.
     static JSONObject tree() throws Exception {
         clearCache();
         DisplayInfo di = ServiceManager.getDisplayManager().getDisplayInfo(Hidden.displayId());
         screenW = di.getSize().getWidth();
         screenH = di.getSize().getHeight();
         JSONObject tree = read();
-        for (int i = 0; hollow(tree, afterWake) && i < EMPTY_TREE_RETRIES; i++) {
+        for (int i = 0; hollow(tree, afterWake) && i < EMPTY_TREE_RETRIES && Hidden.awake(); i++) {
             SystemClock.sleep(20);
             tree = read();
-            if (i == EMPTY_TREE_RETRIES / 2 && !kicked) {
+            if (i == EMPTY_TREE_RETRIES / 2 && !kicked && !Hidden.active()) {
                 kicked = true;
                 kick();
             }
